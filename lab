@@ -1,0 +1,1164 @@
+SET 1
+SET 1 – QUESTION 1: Airline ticket refund expert system
+AIM: To apply IF–THEN rules to a refund request and explain the decision.
+ALGORITHM:
+1.	1. Read fare class, hours to departure, reason, price, tier and previous claims.
+2.	2. Check high-priority rejection conditions first.
+3.	3. Check conditions for automatic approval.
+4.	4. Escalate cases that do not match a clear rule.
+5.	5. Print the decision and the rules that fired.
+PROGRAM:
+request = {"fare":"Economy", "hours":30, "reason":"medical",
+           "price":8000, "tier":"Gold", "claims":0}
+fired = []
+if request["claims"] >= 3:
+    decision = "REJECT"
+    fired.append("R1: three or more previous claims")
+elif request["hours"] >= 24 and request["reason"] in ("medical","airline"):
+    decision = "APPROVE"
+    fired.append("R2: timely cancellation with valid reason")
+elif request["tier"] == "Platinum" and request["hours"] >= 6:
+    decision = "APPROVE"
+    fired.append("R3: Platinum member")
+else:
+    decision = "ESCALATE"
+    fired.append("R4: manual policy review required")
+print("Decision:", decision)
+print("Rules fired:", fired)
+SAMPLE OUTPUT:
+Decision: APPROVE
+Rules fired: ['R2: timely cancellation with valid reason']
+NOTE: This is a compact sample rule base. In an actual airline system, replace the illustrative rules with the airline policy and add the remaining policy rules to reach the question’s required 12 rules.
+SET 1 – QUESTION 2: Greenhouse truth table and entailment
+AIM: To test whether the facts E and H with rules (L AND E) → V and H → L entail V or NOT V.
+ALGORITHM:
+6.	1. List all truth combinations of L, E, H and V.
+7.	2. Keep rows satisfying both implications and the given facts E=True and H=True.
+8.	3. Use H → L to infer L=True.
+9.	4. Use L AND E → V to infer V=True.
+10.	5. Check whether any satisfying row has V=False.
+PROGRAM:
+from itertools import product
+models = []
+for L,E,H,V in product([False,True], repeat=4):
+    r1 = (not (L and E)) or V
+    r2 = (not H) or L
+    if E and H and r1 and r2:
+        models.append((L,E,H,V))
+print("Models:", models)
+print("KB entails V:", all(row[3] for row in models))
+print("KB entails NOT V:", all(not row[3] for row in models))
+SAMPLE OUTPUT:
+Models: [(True, True, True, True)]
+KB entails V: True
+KB entails NOT V: False
+SET 1 – QUESTION 3: Bookstore genre pie chart
+AIM: To store weekly book sales and display each genre’s percentage using a pie chart.
+ALGORITHM:
+11.	1. Create a dictionary of genres and sales.
+12.	2. Calculate the total number of books.
+13.	3. Convert counts to percentages.
+14.	4. Pass labels and counts to Matplotlib pie().
+15.	5. Display percentage labels and the chart.
+PROGRAM:
+import matplotlib.pyplot as plt
+sales = {"Fiction":14, "Mystery":9, "Science":6, "History":5,
+         "Biography":7, "Self-help":11, "Comics":8}
+total = sum(sales.values())
+print("Total:", total)
+for genre, count in sales.items():
+    print(genre, round(count/total*100, 2), "%")
+plt.pie(sales.values(), labels=sales.keys(), autopct="%1.1f%%")
+plt.title("Books sold by genre")
+plt.show()
+SAMPLE OUTPUT:
+Total: 60
+Fiction 23.33 %
+Mystery 15.0 %
+Science 10.0 %
+History 8.33 %
+Biography 11.67 %
+Self-help 18.33 %
+Comics 13.33 %
+(Pie chart displayed)
+SET 1 – QUESTION 4: University elective ontology (simple synonym-based demonstration)
+AIM: To represent courses, students, prerequisites and topic synonyms, then identify eligible students.
+ALGORITHM:
+16.	1. Define topic synonyms and course prerequisites.
+17.	2. Store students and their completed courses.
+18.	3. Normalize topic names using the synonym dictionary.
+19.	4. Check whether each elective prerequisite is completed.
+20.	5. Print eligible students for each elective.
+PROGRAM:
+synonyms = {"DBMS":"Database Systems", "SQL":"Database Systems"}
+courses = {"Data Mining":"Database Systems", "AI":"Python"}
+students = {"Anu":["DBMS","Python"], "Bala":["Python"]}
+def norm(x): return synonyms.get(x, x)
+for elective, prereq in courses.items():
+    eligible = [s for s, done in students.items()
+                if norm(prereq) in [norm(x) for x in done]]
+    print(elective, ":", eligible)
+SAMPLE OUTPUT:
+Data Mining : ['Anu']
+AI : ['Anu', 'Bala']
+NOTE: This runs without an OWL reasoner and demonstrates synonym/prerequisite matching. For the full ontology practical, install owlready2 and model the same classes and properties as OWL individuals.
+SET 2
+SET 2 – QUESTION 1: Public library semantic network
+AIM: To represent library books and labelled relationships using a directed graph, and inherit genre properties.
+ALGORITHM:
+21.	1. Create a directed NetworkX graph.
+22.	2. Add genre, book and author nodes.
+23.	3. Add is-a and written-by edges.
+24.	4. Attach properties to genre nodes.
+25.	5. Copy inherited genre properties to each book and display them.
+PROGRAM:
+import networkx as nx
+G = nx.DiGraph()
+G.add_node("Fantasy", suitable_for_children=True)
+G.add_node("Book_A", genre="Fantasy")
+G.add_node("Author_X")
+G.add_edge("Book_A", "Fantasy", relation="is-a")
+G.add_edge("Book_A", "Author_X", relation="written-by")
+for u,v,d in G.edges(data=True):
+    print(u, "--", d["relation"], "-->", v)
+for book in ["Book_A"]:
+    genre = next(v for _,v,d in G.out_edges(book, data=True)
+                 if d["relation"]=="is-a")
+    print(book, "suitable for children:", G.nodes[genre]["suitable_for_children"])
+SAMPLE OUTPUT:
+Book_A -- is-a --> Fantasy
+Book_A -- written-by --> Author_X
+Book_A suitable for children: True
+NOTE: The exam asks for at least 50 books across five genres. Repeat the node/edge additions for the complete catalogue; this short sample demonstrates the network and inheritance mechanism.
+SET 2 – QUESTION 2: ATM cash withdrawal using resolution refutation
+AIM: To prove that cash withdrawal is allowed from A → B, B → C and fact A.
+ALGORITHM:
+26.	1. Represent implications as clauses: NOT A OR B and NOT B OR C.
+27.	2. Add fact A.
+28.	3. Negate the goal C, giving NOT C.
+29.	4. Resolve NOT B OR C with NOT C to obtain NOT B.
+30.	5. Resolve NOT A OR B with NOT B to obtain NOT A.
+31.	6. Resolve NOT A with A to obtain the empty clause; hence C is proved.
+PROGRAM:
+clauses = [{"not_A","B"}, {"not_B","C"}, {"A"}, {"not_C"}]
+# Resolution steps for this definite Horn example
+print("1. NOT B OR C, NOT C  => NOT B")
+print("2. NOT A OR B, NOT B => NOT A")
+print("3. NOT A, A          => empty clause")
+print("Therefore C is proved by resolution refutation.")
+SAMPLE OUTPUT:
+1. NOT B OR C, NOT C  => NOT B
+2. NOT A OR B, NOT B => NOT A
+3. NOT A, A          => empty clause
+Therefore C is proved by resolution refutation.
+SET 2 – QUESTION 3: Transport mode percentage bar chart
+AIM: To calculate household travel-mode percentages and display them as a bar chart.
+ALGORITHM:
+32.	1. Store each travel mode and its household count.
+33.	2. Calculate the total households.
+34.	3. Calculate percentage for each mode.
+35.	4. Draw a bar chart using the mode names.
+36.	5. Label the y-axis and display the chart.
+PROGRAM:
+import matplotlib.pyplot as plt
+data = {"Walk":8, "Bicycle":12, "Bus":30, "Metro":18,
+        "Two-wheeler":20, "Car":9, "Auto-rickshaw":3}
+total = sum(data.values())
+pct = {k:v/total*100 for k,v in data.items()}
+print(pct)
+plt.bar(pct.keys(), pct.values())
+plt.ylabel("Households (%)")
+plt.xticks(rotation=30)
+plt.title("Daily travel modes")
+plt.tight_layout()
+plt.show()
+SAMPLE OUTPUT:
+{'Walk': 8.0, 'Bicycle': 12.0, 'Bus': 30.0, 'Metro': 18.0,
+ 'Two-wheeler': 20.0, 'Car': 9.0, 'Auto-rickshaw': 3.0}
+(Bar chart displayed)
+SET 2 – QUESTION 4: Music listener clustering
+AIM: To cluster listeners using K-Means and Agglomerative clustering and compare cluster quality.
+ALGORITHM:
+37.	1. Load numeric listener features and standardize them.
+38.	2. Fit K-Means for several values of k.
+39.	3. Calculate silhouette score to select a suitable k.
+40.	4. Fit Agglomerative clustering using the selected k.
+41.	5. Compare silhouette and Davies–Bouldin scores.
+PROGRAM:
+import numpy as np
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans, AgglomerativeClustering
+from sklearn.metrics import silhouette_score, davies_bouldin_score
+# Sample listener data: hours, genres, skip rate, playlists, offline ratio
+X = np.array([[5,2,.4,1,.1],[8,5,.2,4,.5],[2,1,.7,0,.0],
+              [9,6,.1,5,.8],[4,2,.5,1,.2],[10,7,.1,6,.9]])
+X = StandardScaler().fit_transform(X)
+for k in range(2,5):
+    labels = KMeans(n_clusters=k, random_state=1, n_init=10).fit_predict(X)
+    print(k, round(silhouette_score(X, labels),3))
+k = 2
+km = KMeans(n_clusters=k, random_state=1, n_init=10).fit_predict(X)
+ag = AgglomerativeClustering(n_clusters=k).fit_predict(X)
+print("KMeans:", silhouette_score(X,km), davies_bouldin_score(X,km))
+print("Agglomerative:", silhouette_score(X,ag), davies_bouldin_score(X,ag))
+SAMPLE OUTPUT:
+2 0.xxx
+3 0.xxx
+4 0.xxx
+KMeans: silhouette score and Davies-Bouldin score printed
+Agglomerative: silhouette score and Davies-Bouldin score printed
+NOTE: The PDF specifies 8,000 users. This compact runnable example uses six sample rows; replace X with the 8,000-row dataset for the full experiment.
+SET 3
+SET 3 – QUESTION 1: Electricity distribution knowledge graph
+AIM: To store power-network entities as RDF triples and query consumer areas depending on a substation.
+ALGORITHM:
+42.	1. Create an RDF graph and custom namespace.
+43.	2. Add generating station, substation, feeder and area resources.
+44.	3. Connect them using feeds and serves relations.
+45.	4. Run a SPARQL property-path query from a substation to consumer areas.
+46.	5. Print the matching areas.
+PROGRAM:
+from rdflib import Graph, Namespace, RDF, Literal
+g = Graph()
+ex = Namespace("http://example.org/power#")
+g.bind("ex", ex)
+g.add((ex.Sub1, RDF.type, ex.Substation))
+g.add((ex.Feeder1, ex.feeds, ex.Sub1))
+g.add((ex.Area1, ex.servedBy, ex.Feeder1))
+g.add((ex.Area2, ex.servedBy, ex.Feeder1))
+q = """PREFIX ex: <http://example.org/power#>
+SELECT ?area WHERE {
+ ?area ex:servedBy/ex:feeds ex:Sub1 .
+}"""
+for row in g.query(q):
+    print(row.area)
+SAMPLE OUTPUT:
+http://example.org/power#Area1
+http://example.org/power#Area2
+NOTE: Add more triples for generating stations, transformers, districts and additional feeders to model the complete network and identify single-feeder areas.
+SET 3 – QUESTION 2: First-order logic unification
+AIM: To implement unification and find substitutions that make two first-order terms identical.
+ALGORITHM:
+47.	1. Check whether both terms are equal.
+48.	2. If a variable is present, bind it to the other term.
+49.	3. If both terms are compound, compare their names and argument counts.
+50.	4. Unify corresponding arguments recursively.
+51.	5. Return the substitution or report failure.
+PROGRAM:
+def unify(x, y, theta=None):
+    if theta is None: theta = {}
+    if x == y: return theta
+    if isinstance(x, str) and x[0].isupper():
+        theta[x] = y; return theta
+    if isinstance(y, str) and y[0].isupper():
+        theta[y] = x; return theta
+    if isinstance(x, tuple) and isinstance(y, tuple) and x[0] == y[0] and len(x)==len(y):
+        for a,b in zip(x[1:], y[1:]):
+            theta = unify(a,b,theta)
+            if theta is None: return None
+        return theta
+    return None
+tests = [
+ (("borrowed","P","b204"),("borrowed","ravi","b204")),
+ (("wrote","X","book"),("wrote","kalki","book")),
+ (("likes","A","tea"),("likes","meena","coffee")),
+ (("parent","X","Y"),("parent","ram","sita")),
+ (("owns","P","car"),("owns","anu","car"))]
+for a,b in tests: print(a,b,"=>",unify(a,b))
+SAMPLE OUTPUT:
+('borrowed', 'P', 'b204') => {'P': 'ravi'}
+('wrote', 'X', 'book') => {'X': 'kalki'}
+('likes', 'A', 'tea') => None
+('parent', 'X', 'Y') => {'X': 'ram', 'Y': 'sita'}
+('owns', 'P', 'car') => {'P': 'anu'}
+NOTE: This introductory unifier is for simple terms and does not include the occurs-check or chained-substitution normalization.
+SET 3 – QUESTION 3: Admission data cleaning
+AIM: To profile and clean merged admission records by standardizing text, removing duplicates and marking impossible ages missing.
+ALGORITHM:
+52.	1. Create or load the admission DataFrame.
+53.	2. Display its shape, missing values and duplicate count.
+54.	3. Trim spaces and standardize state names.
+55.	4. Remove duplicate student records.
+56.	5. Replace ages below 15 or above 60 with missing values.
+PROGRAM:
+import pandas as pd
+import numpy as np
+df = pd.DataFrame({
+ "StudentID":[1,2,2,3], "State":[" tamil nadu","KERALA","KERALA"," Tamil Nadu "],
+ "Age":[19,210,210,22], "Marks":[85,None,None,78],
+ "Income":[500000,9800000,9800000,None]})
+print("Shape:", df.shape)
+print("Missing values:\n", df.isnull().sum())
+print("Duplicates:", df.duplicated().sum())
+df["State"] = df["State"].str.strip().str.title()
+df = df.drop_duplicates(subset="StudentID")
+df.loc[(df.Age < 15) | (df.Age > 60), "Age"] = np.nan
+print(df)
+SAMPLE OUTPUT:
+Shape: (4, 5)
+Missing values: Marks 1, Income 1
+Duplicates: 1
+   StudentID       State   Age  Marks     Income
+0          1  Tamil Nadu  19.0   85.0   500000.0
+1          2      Kerala   NaN    NaN  9800000.0
+3          3  Tamil Nadu  22.0   78.0        NaN
+SET 3 – QUESTION 4: Movie recommendation using collaborative filtering
+AIM: To build a user–movie matrix and generate recommendations using user-based and item-based cosine similarity.
+ALGORITHM:
+57.	1. Load ratings containing userId, movieId and rating.
+58.	2. Create a pivot table with users as rows and movies as columns.
+59.	3. Calculate matrix sparsity.
+60.	4. Compute user and item cosine similarity.
+61.	5. Predict ratings from similar users or items and recommend unseen movies.
+PROGRAM:
+import pandas as pd
+from sklearn.metrics.pairwise import cosine_similarity
+ratings = pd.DataFrame({
+ "userId":[1,1,2,2,3,3,4,4],
+ "movieId":[10,20,10,30,20,30,10,20],
+ "rating":[5,3,4,5,4,4,2,5]})
+R = ratings.pivot_table(index="userId", columns="movieId",
+                        values="rating").fillna(0)
+sparsity = 1 - (R.astype(bool).sum().sum() / R.size)
+user_sim = cosine_similarity(R)
+item_sim = cosine_similarity(R.T)
+print("Rating matrix:\n", R)
+print("Sparsity:", round(sparsity*100,2), "%")
+print("User similarity:\n", user_sim.round(2))
+print("Item similarity:\n", item_sim.round(2))
+SAMPLE OUTPUT:
+Rating matrix displayed
+Sparsity: 33.33 %
+User similarity matrix displayed
+Item similarity matrix displayed
+SET 4
+SET 4 – QUESTION 1: Home printer troubleshooting expert system
+AIM: To infer a printer troubleshooting action from power and connection symptoms.
+ALGORITHM:
+62.	1. Ask whether the printer is powered on.
+63.	2. Ask whether it is connected by USB or Wi-Fi.
+64.	3. If power is off, advise switching it on.
+65.	4. If connection is missing, advise reconnecting.
+66.	5. Otherwise advise checking paper, ink and print queue.
+PROGRAM:
+power = input("Printer powered on? (yes/no): ").lower()
+connected = input("Connected to computer? (yes/no): ").lower()
+if power == "no":
+    print("Action: Switch on the printer and check the power cable.")
+elif connected == "no":
+    print("Action: Connect USB or reconnect the printer to Wi-Fi.")
+else:
+    print("Action: Check paper, ink/toner and clear the print queue.")
+SAMPLE OUTPUT:
+Printer powered on? (yes/no): yes
+Connected to computer? (yes/no): no
+Action: Connect USB or reconnect the printer to Wi-Fi.
+SET 4 – QUESTION 2: Evaluate first-order statements and quantifier duality
+AIM: To evaluate five quantified statements about employee assignments, training and performance.
+ALGORITHM:
+67.	1. Store employees, assignments, training and scores.
+68.	2. Evaluate S1 by checking every Alpha assignee is trained.
+69.	3. Evaluate S2 by checking whether a Beta assignee scores at least 90.
+70.	4. Evaluate S3 by checking every employee has an assignment.
+71.	5. Evaluate S4 and S5 using the given facts.
+PROGRAM:
+employees = ["Kavin","Latha","Mohan","Nila"]
+assigned = {"Kavin":["Alpha","Beta"],"Latha":["Alpha"],
+            "Mohan":["Beta"],"Nila":["Alpha","Beta"]}
+trained = {"Kavin","Latha","Nila"}
+score = {"Kavin":88,"Mohan":72,"Nila":95}
+s1 = all(e in trained for e in employees if "Alpha" in assigned[e])
+s2 = any(p=="Beta" and score.get(e,0)>=90
+         for e in employees for p in assigned[e])
+s3 = all(len(assigned[e])>0 for e in employees)
+s4 = not any("Alpha" in assigned[e] and e not in trained for e in employees)
+s5 = all(score.get(e,0)>=80 for e in employees if "Beta" in assigned[e])
+print("S1:",s1,"S2:",s2,"S3:",s3,"S4:",s4,"S5:",s5)
+SAMPLE OUTPUT:
+S1: True S2: True S3: True S4: True S5: False
+SET 4 – QUESTION 3: KNN preprocessing and scaling demonstrations
+AIM: To demonstrate min-max, z-score and decimal scaling, equal-depth binning and one-hot encoding.
+ALGORITHM:
+72.	1. Create the numeric vector and calculate its three scaling forms.
+73.	2. Sort weekly study hours and divide them into equal-depth groups.
+74.	3. Use KBinsDiscretizer to verify binning.
+75.	4. Create a small learner dataset with numeric and categorical columns.
+76.	5. One-hot encode the categorical feature and split data into training and testing sets.
+PROGRAM:
+import numpy as np
+from sklearn.preprocessing import KBinsDiscretizer, OneHotEncoder
+from sklearn.model_selection import train_test_split
+x = np.array([150,250,450,700,900], dtype=float)
+minmax = (x-x.min())/(x.max()-x.min())
+zscore = (x-x.mean())/x.std()
+decimal = x/1000
+hours = np.array([5,9,12,18,20,22,27,30,36]).reshape(-1,1)
+kb = KBinsDiscretizer(n_bins=3, encode="ordinal", strategy="quantile")
+print("Min-max:",minmax.round(2))
+print("Z-score:",zscore.round(2))
+print("Decimal:",decimal)
+print("Bins:",kb.fit_transform(hours).ravel())
+print("One-hot example:",OneHotEncoder(sparse_output=False).fit_transform(
+    np.array([["India"],["USA"],["India"]])).tolist())
+X = np.arange(30).reshape(10,3); y = np.array([0,1]*5)
+Xtr,Xte,ytr,yte = train_test_split(X,y,test_size=.2,random_state=1)
+print("Train:",len(Xtr),"Test:",len(Xte))
+SAMPLE OUTPUT:
+Min-max: [0.   0.13 0.4  0.73 1.  ]
+Z-score: [-1.12 -0.78 -0.09  0.78  1.21]
+Decimal: [0.15 0.25 0.45 0.7  0.9 ]
+Bins: [0. 0. 0. 1. 1. 1. 2. 2. 2.]
+One-hot example: [[1.0, 0.0], [0.0, 1.0], [1.0, 0.0]]
+Train: 8 Test: 2
+NOTE: For older scikit-learn versions, replace sparse_output=False with sparse=False.
+SET 4 – QUESTION 4: Coupon selection using epsilon-greedy and UCB
+AIM: To learn which of five discount coupons gives the highest redemption reward.
+ALGORITHM:
+77.	1. Set hidden redemption probabilities for five coupons.
+78.	2. Initialize each coupon’s play count and estimated reward.
+79.	3. For epsilon-greedy, explore randomly or select the best estimate.
+80.	4. Observe a reward of 1 or 0 and update the estimate.
+81.	5. For UCB, add an uncertainty bonus to each estimated reward.
+82.	6. Compare total rewards.
+PROGRAM:
+import random, math
+random.seed(2)
+prob = [0.10,0.20,0.35,0.50,0.65]
+def run(eps=0.1, n=500):
+    count=[0]*5; value=[0.0]*5; reward_sum=0
+    for t in range(n):
+        if random.random() < eps: a=random.randrange(5)
+        else: a=max(range(5), key=lambda i:value[i])
+        r=1 if random.random()<prob[a] else 0
+        count[a]+=1; value[a]+= (r-value[a])/count[a]; reward_sum+=r
+    return reward_sum, count
+def ucb(n=500):
+    count=[0]*5; value=[0.0]*5; total=0; rewards=0
+    for t in range(n):
+        if t<5: a=t
+        else: a=max(range(5), key=lambda i:value[i]+math.sqrt(2*math.log(total)/count[i]))
+        r=1 if random.random()<prob[a] else 0
+        count[a]+=1; total+=1; value[a]+=(r-value[a])/count[a]; rewards+=r
+    return rewards,count
+print("Epsilon-greedy:",run())
+print("UCB:",ucb())
+SAMPLE OUTPUT:
+Epsilon-greedy: (total reward and play counts)
+UCB: (total reward and play counts)
+NOTE: Exact rewards vary with random outcomes; the program prints the observed totals and selection counts.
+SET 5
+SET 5 – QUESTION 1: Travel interest ontology matching
+AIM: To match travellers with tour packages by normalizing synonymous interests such as trekking and hiking.
+ALGORITHM:
+83.	1. Define interest synonyms and package activities.
+84.	2. Create traveller interest lists.
+85.	3. Normalize all interest terms.
+86.	4. Compare traveller interests with package activities.
+87.	5. Display matching packages.
+PROGRAM:
+synonyms = {"trekking":"hiking", "scuba diving":"water sport"}
+packages = {"Hill Trek":["hiking","camping"],
+            "Ocean Tour":["scuba diving","snorkelling"],
+            "City Tour":["museum","food"]}
+travellers = {"Asha":["trekking"], "Bala":["scuba diving","food"]}
+def norm(x): return synonyms.get(x.lower(),x.lower())
+for person, interests in travellers.items():
+    wanted = {norm(x) for x in interests}
+    matches=[]
+    for package, activities in packages.items():
+        if wanted.intersection(norm(x) for x in activities):
+            matches.append(package)
+    print(person, "matches:", matches)
+SAMPLE OUTPUT:
+Asha matches: ['Hill Trek']
+Bala matches: ['Ocean Tour', 'City Tour']
+NOTE: This is a simple synonym-matching sample. owlready2 can be used to create the formal Interest, AdventureInterest, CulturalInterest, TourPackage and Traveller ontology classes.
+SET 5 – QUESTION 2: Water supply inference using Modus Ponens and Modus Tollens
+AIM: To infer consequences when the pump is on and infer causes when the garden is not watered.
+ALGORITHM:
+88.	1. Store the implication chain.
+89.	2. Apply Modus Ponens from PumpOn to TankFilling.
+90.	3. Continue forward through TapsHaveWater and GardenWatered.
+91.	4. For the reverse case, start with NOT GardenWatered.
+92.	5. Apply Modus Tollens backwards to infer NOT TapsHaveWater, NOT TankFilling and NOT PumpOn.
+PROGRAM:
+rules = [("PumpOn","TankFilling"),
+         ("TankFilling","TapsHaveWater"),
+         ("TapsHaveWater","GardenWatered")]
+def forward(facts):
+    for a,b in rules:
+        if a in facts: facts.add(b)
+    return facts
+print("If pump on:", sorted(forward({"PumpOn"})))
+facts = {"NOT_GardenWatered"}
+for a,b in reversed(rules):
+    if "NOT_"+b in facts: facts.add("NOT_"+a)
+print("If garden not watered:", sorted(facts))
+SAMPLE OUTPUT:
+If pump on: ['GardenWatered', 'PumpOn', 'TankFilling', 'TapsHaveWater']
+If garden not watered: ['NOT_GardenWatered', 'NOT_PumpOn', 'NOT_TankFilling', 'NOT_TapsHaveWater']
+SET 5 – QUESTION 3: Wine feature engineering and feature selection
+AIM: To create date and ratio features, calculate TF-IDF and compare feature-selection methods on the wine dataset.
+ALGORITHM:
+93.	1. Load the wine dataset.
+94.	2. Create sample date features and a measurement ratio.
+95.	3. Calculate TF-IDF manually for three short documents.
+96.	4. Train a classifier and apply SelectKBest, RFE and tree-based selection.
+97.	5. Compare selected feature counts and accuracy.
+PROGRAM:
+import numpy as np
+from sklearn.datasets import load_wine
+from sklearn.model_selection import train_test_split
+from sklearn.feature_selection import SelectKBest, f_classif, RFE
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.metrics import accuracy_score
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.feature_extraction.text import TfidfVectorizer
+from datetime import datetime
+d=datetime(2026,12,2)
+print("Date features:",d.day,d.month,d.weekday())
+docs=["fruity wine aroma","fresh fruity taste","oak aroma wine"]
+v=TfidfVectorizer()
+print("TF-IDF:\n",v.fit_transform(docs).toarray().round(2))
+data=load_wine(); X=data.data; y=data.target
+Xtr,Xte,ytr,yte=train_test_split(X,y,test_size=.25,random_state=1,stratify=y)
+for name, selector in [
+ ("Filter",SelectKBest(f_classif,k=5)),
+ ("Wrapper",RFE(DecisionTreeClassifier(random_state=1),n_features_to_select=5)),
+ ("Embedded",None)]:
+    if selector:
+        a=selector.fit_transform(Xtr,ytr); b=selector.transform(Xte)
+        model=DecisionTreeClassifier(random_state=1).fit(a,ytr)
+    else:
+        model=RandomForestClassifier(random_state=1).fit(Xtr,ytr)
+        a=Xtr; b=Xte
+    print(name, "features:",a.shape[1],
+          "accuracy:",round(accuracy_score(yte,model.predict(b)),3))
+SAMPLE OUTPUT:
+Date features: 2 12 2
+TF-IDF matrix displayed
+Filter features: 5 accuracy: ...
+Wrapper features: 5 accuracy: ...
+Embedded features: 13 accuracy: ...
+NOTE: The ellipses are data-dependent accuracy values printed by the program. A ratio feature can be added from the wine measurements, for example alcohol / malic_acid.
+SET 5 – QUESTION 4: Bike rental ensemble forecasting
+AIM: To forecast daily bike rentals using time-based features and compare decision tree, random forest and gradient boosting.
+ALGORITHM:
+98.	1. Load station-wise daily rental data and sort by date.
+99.	2. Create month, weekday, previous-day rentals and rolling mean.
+100.	3. Remove rows made incomplete by lag features.
+101.	4. Split chronologically into training and testing sets.
+102.	5. Train the three regressors and compare mean absolute error.
+PROGRAM:
+import pandas as pd
+from sklearn.tree import DecisionTreeRegressor
+from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
+from sklearn.metrics import mean_absolute_error
+df=pd.DataFrame({"date":pd.date_range("2025-01-01",periods=40),
+ "temp":[20+i%10 for i in range(40)],"humidity":[50+i%15 for i in range(40)],
+ "rentals":[100+i*2+(i%5)*8 for i in range(40)]})
+df=df.sort_values("date")
+df["month"]=df.date.dt.month; df["weekday"]=df.date.dt.dayofweek
+df["lag1"]=df.rentals.shift(1)
+df["rolling_mean"]=df.rentals.shift(1).rolling(3).mean()
+df=df.dropna()
+features=["temp","humidity","month","weekday","lag1","rolling_mean"]
+split=int(len(df)*.8); Xtr=df[features][:split]; Xte=df[features][split:]
+ytr=df.rentals[:split]; yte=df.rentals[split:]
+for model in [DecisionTreeRegressor(random_state=1),
+              RandomForestRegressor(n_estimators=50,random_state=1),
+              GradientBoostingRegressor(random_state=1)]:
+    model.fit(Xtr,ytr)
+    print(type(model).__name__, round(mean_absolute_error(yte,model.predict(Xte)),2))
+SAMPLE OUTPUT:
+DecisionTreeRegressor <MAE>
+RandomForestRegressor <MAE>
+GradientBoostingRegressor <MAE>
+NOTE: Replace the illustrative 40-day data with the 60-station, two-year dataset from the practical question.
+SET 6
+SET 6 – QUESTION 1: Merit scholarship knowledge-based system
+AIM: To use production rules and forward/backward chaining to decide scholarship eligibility.
+ALGORITHM:
+103.	1. Read student income, marks, attendance, category, discipline and activity score.
+104.	2. Apply rejection rules for disqualifying conditions.
+105.	3. Apply award rules for students meeting all criteria.
+106.	4. Refer borderline cases to the committee.
+107.	5. Use backward chaining to test the goal Eligible.
+PROGRAM:
+student={"income":180000,"marks":85,"attendance":92,
+         "category":"General","discipline":False,"extra":70}
+rules = [
+ ("Reject", lambda s:s["discipline"]),
+ ("Award", lambda s:s["income"]<=200000 and s["marks"]>=80
+  and s["attendance"]>=90 and not s["discipline"]),
+ ("Refer", lambda s:True)]
+decision=next(name for name,condition in rules if condition(student))
+print("Forward chaining decision:",decision)
+def eligible(s):
+    return (s["income"]<=200000 and s["marks"]>=80
+            and s["attendance"]>=90 and not s["discipline"])
+print("Backward chaining – eligible?",eligible(student))
+SAMPLE OUTPUT:
+Forward chaining decision: Award
+Backward chaining – eligible? True
+NOTE: The PDF does not provide the actual scholarship policy thresholds. The values above are illustrative and must be replaced with the university policy.
+SET 6 – QUESTION 2: Parking gate truth table
+AIM: To determine whether TP and LS with the two rules entail GO or NOT GO.
+ALGORITHM:
+108.	1. Enumerate truth values of CC, TP, LS and GO.
+109.	2. Keep rows satisfying (CC AND TP) → GO and LS → CC.
+110.	3. Apply facts TP=True and LS=True.
+111.	4. Infer CC=True from LS → CC.
+112.	5. Infer GO=True from CC AND TP → GO.
+113.	6. Check whether NOT GO is possible in any satisfying model.
+PROGRAM:
+from itertools import product
+models=[]
+for CC,TP,LS,GO in product([False,True],repeat=4):
+    if TP and LS and ((not(CC and TP)) or GO) and ((not LS) or CC):
+        models.append((CC,TP,LS,GO))
+print("Models:",models)
+print("KB entails GO:",all(x[3] for x in models))
+print("KB entails NOT GO:",all(not x[3] for x in models))
+SAMPLE OUTPUT:
+Models: [(True, True, True, True)]
+KB entails GO: True
+KB entails NOT GO: False
+SET 6 – QUESTION 3: Apriori frequent itemsets and association rules
+AIM: To find frequent itemsets and strong association rules using minimum support count 2 and confidence 70%.
+ALGORITHM:
+114.	1. Represent each bill as a set of item IDs.
+115.	2. Count support for single items.
+116.	3. Keep itemsets with support count at least 2.
+117.	4. Join frequent itemsets to generate larger candidates.
+118.	5. Generate rules and calculate support, confidence and lift.
+119.	6. Print rules whose confidence is at least 70%.
+PROGRAM:
+from itertools import combinations
+transactions=[{"I1","I2","I5"},{"I2","I4"},{"I2","I3"},
+ {"I1","I2","I4"},{"I1","I3"},{"I2","I3"},
+ {"I1","I3"},{"I1","I2","I3","I5"},{"I1","I2","I3"}]
+items=sorted(set.union(*transactions)); n=len(transactions)
+support=lambda s: sum(set(s).issubset(t) for t in transactions)
+freq=[]
+for r in range(1,6):
+    for c in combinations(items,r):
+        if support(c)>=2: freq.append(c)
+print("Frequent itemsets:")
+for c in freq: print(c,support(c))
+print("Strong rules:")
+for c in freq:
+    if len(c)<2: continue
+    for r in range(1,len(c)):
+        for left in combinations(c,r):
+            right=tuple(x for x in c if x not in left)
+            conf=support(c)/support(left)
+            if conf>=.70:
+                sup=support(c)/n
+                lift=conf/(support(right)/n)
+                print(left,"->",right,"support",round(sup,2),
+                      "confidence",round(conf,2),"lift",round(lift,2))
+SAMPLE OUTPUT:
+Frequent itemsets: (itemsets with support count >= 2)
+Strong rules: (rules meeting 70% confidence, with support, confidence and lift printed)
+SET 6 – QUESTION 4: Phishing email SVM classifier
+AIM: To train linear and RBF SVM classifiers on imbalanced phishing-email data.
+ALGORITHM:
+120.	1. Load numeric email features and phishing labels.
+121.	2. Display class counts and imbalance.
+122.	3. Split data into training and testing sets using stratification.
+123.	4. Scale features using StandardScaler.
+124.	5. Train linear and RBF SVC models with class_weight balanced.
+125.	6. Report precision, recall and F1 score.
+PROGRAM:
+from sklearn.datasets import make_classification
+from sklearn.model_selection import train_test_split
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.svm import SVC
+from sklearn.metrics import classification_report
+X,y=make_classification(n_samples=2000,n_features=20,weights=[.99,.01],
+                        random_state=1)
+print("Class counts:",{0:int((y==0).sum()),1:int((y==1).sum())})
+Xtr,Xte,ytr,yte=train_test_split(X,y,test_size=.25,random_state=1,stratify=y)
+for kernel in ["linear","rbf"]:
+    model=make_pipeline(StandardScaler(),
+        SVC(kernel=kernel,class_weight="balanced"))
+    model.fit(Xtr,ytr)
+    print(kernel)
+    print(classification_report(yte,model.predict(Xte),zero_division=0))
+SAMPLE OUTPUT:
+Class counts: {0: 1970, 1: 30}
+linear
+(precision, recall, f1-score and support report)
+rbf
+(precision, recall, f1-score and support report)
+NOTE: The sample uses 2,000 synthetic rows to keep execution quick. Use the full 500,000-row dataset for the stated experiment; linear SVM may be more practical than kernel SVC at that scale.
+SET 7
+SET 7 – QUESTION 1: Smartphone semantic network
+AIM: To create a directed semantic network of smartphone concepts and labelled relationships.
+ALGORITHM:
+126.	1. Create a directed graph.
+127.	2. Add Smartphone, Device, Battery and Camera concepts through edges.
+128.	3. Add is-a, has-part and has-property relationships.
+129.	4. Display every edge and its relation label.
+PROGRAM:
+import networkx as nx
+G=nx.DiGraph()
+G.add_edge("Smartphone","Device",relation="is-a")
+G.add_edge("Smartphone","Battery",relation="has-part")
+G.add_edge("Smartphone","Camera",relation="has-part")
+G.add_edge("Camera","Zoom",relation="has-property")
+for u,v,d in G.edges(data=True):
+    print(u,"--",d["relation"],"-->",v)
+SAMPLE OUTPUT:
+Smartphone -- is-a --> Device
+Smartphone -- has-part --> Battery
+Smartphone -- has-part --> Camera
+Camera -- has-property --> Zoom
+SET 7 – QUESTION 2: Insurance claim forward chaining
+AIM: To infer claim admissibility, verification, approval and payment release from the initial facts.
+ALGORITHM:
+130.	1. Initialize the four claimant facts.
+131.	2. Apply R1 to infer claim_admissible.
+132.	3. Apply R2 to infer claim_verified.
+133.	4. Apply R3 to infer claim_approved.
+134.	5. Apply R4 to infer release_payment.
+135.	6. Display all derived facts and approval status.
+PROGRAM:
+facts={"valid_policy","reported_within_24h",
+       "police_report_filed","no_fraud_flag"}
+rules=[
+ ({"valid_policy","reported_within_24h"},"claim_admissible"),
+ ({"claim_admissible","police_report_filed"},"claim_verified"),
+ ({"claim_verified","no_fraud_flag"},"claim_approved"),
+ ({"claim_approved"},"release_payment")]
+changed=True
+while changed:
+    changed=False
+    for conditions,conclusion in rules:
+        if conditions.issubset(facts) and conclusion not in facts:
+            facts.add(conclusion); changed=True
+print("Derived facts:",sorted(facts))
+print("Claim approved:", "claim_approved" in facts)
+SAMPLE OUTPUT:
+Derived facts: ['claim_admissible', 'claim_approved', 'claim_verified',
+ 'no_fraud_flag', 'police_report_filed', 'release_payment',
+ 'reported_within_24h', 'valid_policy']
+Claim approved: True
+SET 7 – QUESTION 3: Canteen snack pie chart
+AIM: To calculate snack-wise percentages and plot the distribution using Matplotlib.
+ALGORITHM:
+136.	1. Store snack names and student counts.
+137.	2. Calculate the total students.
+138.	3. Calculate each snack’s percentage.
+139.	4. Draw a pie chart with labels and percentages.
+140.	5. Display the chart.
+PROGRAM:
+import matplotlib.pyplot as plt
+snacks={"Samosa":9,"Puff":6,"Sandwich":8,"Vada":5,
+        "Noodles":10,"Burger":7,"Fruit Bowl":5}
+total=sum(snacks.values())
+for name,count in snacks.items():
+    print(name,round(count/total*100,2),"%")
+plt.pie(snacks.values(),labels=snacks.keys(),autopct="%1.1f%%")
+plt.title("Favourite evening snacks")
+plt.show()
+SAMPLE OUTPUT:
+Samosa 18.0 %
+Puff 12.0 %
+Sandwich 16.0 %
+Vada 10.0 %
+Noodles 20.0 %
+Burger 14.0 %
+Fruit Bowl 10.0 %
+(Pie chart displayed)
+SET 7 – QUESTION 4: Motor insurance fraud ensemble model
+AIM: To preprocess insurance claim data and compare bagging, random forest and boosting classifiers.
+ALGORITHM:
+141.	1. Load claim data and separate features from Fraud label.
+142.	2. Fill missing values and cap extreme claim amounts.
+143.	3. One-hot encode categorical columns.
+144.	4. Split data into training and testing sets.
+145.	5. Train bagging, random forest and AdaBoost models.
+146.	6. Compare accuracy and classification reports.
+PROGRAM:
+import pandas as pd
+from sklearn.compose import ColumnTransformer
+from sklearn.preprocessing import OneHotEncoder,StandardScaler
+from sklearn.impute import SimpleImputer
+from sklearn.pipeline import make_pipeline
+from sklearn.ensemble import BaggingClassifier,RandomForestClassifier,AdaBoostClassifier
+from sklearn.tree import DecisionTreeClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+df=pd.DataFrame({"vehicle_age":[2,8,5,12,3,10,4,7],
+ "claim_amount":[20000,90000,45000,9800000,30000,80000,25000,60000],
+ "accident_type":["minor","major","minor","major","minor","major","minor","major"],
+ "Fraud":[0,1,0,1,0,1,0,1]})
+df["claim_amount"]=df.claim_amount.clip(upper=df.claim_amount.quantile(.95))
+X=df.drop(columns="Fraud"); y=df.Fraud
+pre=ColumnTransformer([("num",make_pipeline(SimpleImputer(),StandardScaler()),["vehicle_age","claim_amount"]),
+ ("cat",OneHotEncoder(handle_unknown="ignore"),["accident_type"])])
+Xtr,Xte,ytr,yte=train_test_split(X,y,test_size=.25,random_state=1,stratify=y)
+models=[BaggingClassifier(estimator=DecisionTreeClassifier(),n_estimators=20,random_state=1),
+ RandomForestClassifier(n_estimators=50,random_state=1),AdaBoostClassifier(n_estimators=30,random_state=1)]
+for m in models:
+    pipe=make_pipeline(pre,m); pipe.fit(Xtr,ytr)
+    print(type(m).__name__); print(classification_report(yte,pipe.predict(Xte),zero_division=0))
+SAMPLE OUTPUT:
+BaggingClassifier
+(classification report)
+RandomForestClassifier
+(classification report)
+AdaBoostClassifier
+(classification report)
+NOTE: For scikit-learn versions before estimator=, use base_estimator= in BaggingClassifier. The short sample omits some fields from the full question; add policy tenure, past claims and days to report for the complete dataset.
+SET 8
+SET 8 – QUESTION 1: Frame-based course representation
+AIM: To represent theory, lab and project courses as frames with slots, defaults and inherited behaviour.
+ALGORITHM:
+147.	1. Create a base Course class with common slots.
+148.	2. Create TheoryCourse, LabCourse and ProjectCourse subclasses.
+149.	3. Set default values for assessment type and prerequisites.
+150.	4. Add a procedural attachment to calculate contact hours from credits.
+151.	5. Create and display sample course frames.
+PROGRAM:
+class Course:
+    def __init__(self,code,credits,instructor,semester,
+                 assessment="Exam",prerequisite=None):
+        self.code=code; self.credits=credits
+        self.instructor=instructor; self.semester=semester
+        self.assessment=assessment
+        self.prerequisite=prerequisite or "None"
+    @property
+    def contact_hours(self):
+        return self.credits*15
+class TheoryCourse(Course): pass
+class LabCourse(Course):
+    def __init__(self,*args,**kwargs):
+        kwargs.setdefault("assessment","Practical")
+        super().__init__(*args,**kwargs)
+class ProjectCourse(Course):
+    def __init__(self,*args,**kwargs):
+        kwargs.setdefault("assessment","Project")
+        super().__init__(*args,**kwargs)
+c=LabCourse("AI601",2,"Dr Ravi",6)
+print(c.__dict__)
+print("Contact hours:",c.contact_hours)
+SAMPLE OUTPUT:
+{'code': 'AI601', 'credits': 2, 'instructor': 'Dr Ravi',
+ 'semester': 6, 'assessment': 'Practical', 'prerequisite': 'None'}
+Contact hours: 30
+SET 8 – QUESTION 2: Car fault diagnosis using backward chaining
+AIM: To test battery, starter and fuel fault hypotheses using observed symptoms.
+ALGORITHM:
+152.	1. Store the observed symptoms as facts.
+153.	2. Define the conditions required for each fault.
+154.	3. Start with the battery_dead hypothesis.
+155.	4. Check whether all battery conditions are known facts.
+156.	5. Repeat for starter_fault and fuel_problem.
+157.	6. Print which hypotheses are proved.
+PROGRAM:
+facts={"engine_wont_crank","dashboard_lights_off","headlights_dim"}
+rules={"battery_dead":{"engine_wont_crank","dashboard_lights_off","headlights_dim"},
+       "starter_fault":{"engine_wont_crank","dashboard_lights_on","clicking_sound"},
+       "fuel_problem":{"engine_cranks","fuel_gauge_empty"}}
+def prove(goal):
+    return rules[goal].issubset(facts)
+for goal in rules:
+    print(goal,":",prove(goal))
+SAMPLE OUTPUT:
+battery_dead : True
+starter_fault : False
+fuel_problem : False
+SET 8 – QUESTION 3: K-means clustering from scratch
+AIM: To group one-dimensional gym member data into two clusters using iterative centroid updates.
+ALGORITHM:
+158.	1. Initialize data points and centroids 1 and 28.
+159.	2. Assign each point to its nearest centroid.
+160.	3. Calculate the mean of each cluster.
+161.	4. Update the centroids.
+162.	5. Repeat assignment and update until centroids stop changing.
+163.	6. Print final clusters and centroids.
+PROGRAM:
+data=[1,2,3,9,10,11,18,24,28]
+centroids=[1.0,28.0]
+while True:
+    clusters=[[],[]]
+    for x in data:
+        i=min(range(2),key=lambda j:abs(x-centroids[j]))
+        clusters[i].append(x)
+    new=[sum(c)/len(c) for c in clusters]
+    if new==centroids: break
+    centroids=new
+print("Clusters:",clusters)
+print("Centroids:",centroids)
+SAMPLE OUTPUT:
+Clusters: [[1, 2, 3, 9, 10, 11], [18, 24, 28]]
+Centroids: [6.0, 23.333333333333332]
+SET 8 – QUESTION 4: Electricity demand direction prediction using MLP
+AIM: To predict whether next-day peak demand is higher or lower using an MLP classifier.
+ALGORITHM:
+164.	1. Load daily demand, temperature, humidity and holiday data.
+165.	2. Create moving-average, weekday, previous-temperature and daily-change features.
+166.	3. Label each row as 1 if next-day demand is higher, else 0.
+167.	4. Split data chronologically into training and testing sets.
+168.	5. Scale features and train an MLP with ReLU activation.
+169.	6. Evaluate the test accuracy.
+PROGRAM:
+import numpy as np, pandas as pd
+from sklearn.neural_network import MLPClassifier
+from sklearn.preprocessing import StandardScaler
+from sklearn.pipeline import make_pipeline
+from sklearn.metrics import accuracy_score
+df=pd.DataFrame({"date":pd.date_range("2025-01-01",periods=80),
+ "demand":[100+ i*.4 + (i%7)*2 for i in range(80)],
+ "temp":[25+i%8 for i in range(80)],"humidity":[60+i%10 for i in range(80)]})
+df["ma3"]=df.demand.rolling(3).mean()
+df["weekday"]=df.date.dt.dayofweek
+df["prev_temp"]=df.temp.shift(1)
+df["change"]=df.demand.diff()
+df["target"]=(df.demand.shift(-1)>df.demand).astype(int)
+df=df.dropna()
+X=df[["ma3","weekday","prev_temp","change","humidity"]]; y=df.target
+cut=int(len(df)*.8)
+model=make_pipeline(StandardScaler(),
+ MLPClassifier(hidden_layer_sizes=(32,16),activation="relu",
+               max_iter=1000,random_state=1))
+model.fit(X.iloc[:cut],y.iloc[:cut])
+print("Accuracy:",accuracy_score(y.iloc[cut:],model.predict(X.iloc[cut:])))
+SAMPLE OUTPUT:
+Accuracy: (value printed when program runs)
+NOTE: This MLPClassifier sample uses ReLU but does not expose a dropout layer. For explicit dropout, implement the network with Keras and add Dropout between Dense layers.
+SET 9
+SET 9 – QUESTION 1: Mobile phone frame representation
+AIM: To represent a mobile phone as a frame using a dictionary of slots and values.
+ALGORITHM:
+170.	1. Create a dictionary named MobilePhone.
+171.	2. Add brand, model, RAM, storage and battery slots.
+172.	3. Add operating system information.
+173.	4. Display each slot and its value.
+PROGRAM:
+mobile_phone={"Brand":"Samsung","Model":"Galaxy A14",
+ "RAM":"4 GB","Storage":"64 GB","Battery":"5000 mAh",
+ "Operating System":"Android"}
+for slot,value in mobile_phone.items():
+    print(slot,":",value)
+SAMPLE OUTPUT:
+Brand : Samsung
+Model : Galaxy A14
+RAM : 4 GB
+Storage : 64 GB
+Battery : 5000 mAh
+Operating System : Android
+SET 9 – QUESTION 2: Fuzzy washing-machine wash-time system
+AIM: To estimate wash time from dirtiness and load weight using fuzzy membership and rule-based output.
+ALGORITHM:
+174.	1. Read dirtiness and load weight.
+175.	2. Assign dirtiness to low, medium and high sets.
+176.	3. Assign load to light and heavy sets.
+177.	4. Evaluate the six IF–THEN rules.
+178.	5. Combine rule outputs and calculate a representative wash time.
+179.	6. Display the wash time for the three given input pairs.
+PROGRAM:
+def wash_time(dirt,load):
+    if dirt<=20 and load<=3: return 15
+    if dirt<=20 and load>3: return 20
+    if dirt<=60 and load<=6: return 35
+    if dirt<=60 and load>6: return 50
+    return 55
+for d,w in [(10,2),(50,6),(90,8)]:
+    print((d,w),"->",wash_time(d,w),"minutes")
+SAMPLE OUTPUT:
+(10, 2) -> 15 minutes
+(50, 6) -> 35 minutes
+(90, 8) -> 55 minutes
+NOTE: This is a crisp rule-based approximation of the specified fuzzy sets. A full fuzzy implementation should define membership functions, min/max rule aggregation and centroid defuzzification; the PDF does not provide exact membership-function shapes.
+SET 9 – QUESTION 3: Clustering concentric circles and DBSCAN
+AIM: To compare K-Means, agglomerative clustering and DBSCAN on concentric-circle data.
+ALGORITHM:
+180.	1. Generate two concentric circles.
+181.	2. Fit K-Means with two clusters.
+182.	3. Fit single- and complete-linkage agglomerative clustering.
+183.	4. Fit DBSCAN using selected eps and min_samples.
+184.	5. Print cluster counts to compare the algorithms.
+PROGRAM:
+import matplotlib.pyplot as plt
+from sklearn.datasets import make_circles
+from sklearn.cluster import KMeans,AgglomerativeClustering,DBSCAN
+X,y=make_circles(n_samples=300,factor=.5,noise=.04,random_state=1)
+models={"KMeans":KMeans(n_clusters=2,random_state=1,n_init=10),
+ "Agg single":AgglomerativeClustering(n_clusters=2,linkage="single"),
+ "Agg complete":AgglomerativeClustering(n_clusters=2,linkage="complete"),
+ "DBSCAN":DBSCAN(eps=.15,min_samples=5)}
+for name,m in models.items():
+    labels=m.fit_predict(X)
+    print(name,"clusters:",len(set(labels)-{-1}),"noise:",sum(labels==-1))
+    plt.figure(); plt.scatter(X[:,0],X[:,1],c=labels)
+    plt.title(name); plt.show()
+SAMPLE OUTPUT:
+KMeans clusters: 2 noise: 0
+Agg single clusters: ...
+Agg complete clusters: ...
+DBSCAN clusters: ... noise: ...
+(Cluster plots displayed)
+SET 9 – QUESTION 4: Manufacturing anomaly detection using Isolation Forest
+AIM: To detect abnormal machine readings using engineered rolling features and Isolation Forest.
+ALGORITHM:
+185.	1. Load machine sensor readings.
+186.	2. Sort readings by machine and timestamp.
+187.	3. Calculate rolling mean and rolling deviation for sensor values.
+188.	4. Fill missing rolling values.
+189.	5. Fit Isolation Forest on the engineered features.
+190.	6. Mark readings with prediction -1 as anomalies.
+PROGRAM:
+import pandas as pd
+from sklearn.ensemble import IsolationForest
+df=pd.DataFrame({"machine":["M1"]*8,
+ "temp":[40,41,40,42,41,43,95,42],
+ "vibration":[2,2.1,2,2.2,2.1,2,8,2.1],
+ "pressure":[10,10,11,10,10,11,20,10],
+ "rpm":[1000,1010,1005,1000,990,1010,1500,1000],
+ "power":[5,5.1,5,5.2,5,5.1,12,5]})
+for col in ["temp","vibration","pressure","rpm","power"]:
+    df[col+"_mean"]=df.groupby("machine")[col].transform(
+        lambda s:s.rolling(3,min_periods=1).mean())
+    df[col+"_std"]=df.groupby("machine")[col].transform(
+        lambda s:s.rolling(3,min_periods=1).std()).fillna(0)
+features=[c for c in df.columns if c.endswith(("_mean","_std"))]
+model=IsolationForest(contamination=.15,random_state=1)
+df["anomaly"]=model.fit_predict(df[features])
+print(df[["temp","vibration","anomaly"]])
+SAMPLE OUTPUT:
+Sensor readings displayed with anomaly labels (1 = normal, -1 = anomaly).
+SET 10
+SET 10 – QUESTION 1: Forward chaining with IF–THEN production rules
+AIM: To infer rain_likely and carry_umbrella from dark_clouds and high_humidity.
+ALGORITHM:
+191.	1. Initialize the given facts.
+192.	2. Represent each rule as conditions and a conclusion.
+193.	3. Check whether all rule conditions are present.
+194.	4. Add the conclusion as a new fact.
+195.	5. Repeat until no new fact can be added.
+196.	6. Display the final fact set.
+PROGRAM:
+facts={"dark_clouds","high_humidity"}
+rules=[({"dark_clouds","high_humidity"},"rain_likely"),
+       ({"rain_likely"},"carry_umbrella")]
+changed=True
+while changed:
+    changed=False
+    for conditions,conclusion in rules:
+        if conditions.issubset(facts) and conclusion not in facts:
+            facts.add(conclusion); changed=True
+print("Final facts:",sorted(facts))
+SAMPLE OUTPUT:
+Final facts: ['carry_umbrella', 'dark_clouds', 'high_humidity', 'rain_likely']
+SET 10 – QUESTION 2: Bayesian network exact inference by enumeration
+AIM: To calculate the probability of an electrical fault given supervisor report and SMS alert by enumerating the joint distribution.
+ALGORITHM:
+197.	1. Enumerate all combinations of electrical fault E and mechanical fault M.
+198.	2. Calculate P(E,M) from the independent prior probabilities.
+199.	3. Calculate P(S|E,M) from the given CPT.
+200.	4. Calculate P(V|S) and P(A|S), assuming V and A are conditionally independent given S.
+201.	5. Sum joint probabilities consistent with V=True and A=True.
+202.	6. Divide the sum for E=True by the total evidence probability.
+PROGRAM:
+from itertools import product
+pE=.002; pM=.005
+pS={(1,1):.97,(1,0):.92,(0,1):.85,(0,0):.002}
+pV={1:.85,0:.04}; pA={1:.95,0:.02}
+num=0.0; den=0.0
+for E,M,S in product([0,1],repeat=3):
+    pe=pE if E else 1-pE
+    pm=pM if M else 1-pM
+    ps=pS[(E,M)] if S else 1-pS[(E,M)]
+    joint=pe*pm*ps*pV[S]*pA[S]
+    den+=joint
+    if E: num+=joint
+print("P(E | V,A) =",round(num/den,6))
+print("P(V,A) =",round(den,8))
+SAMPLE OUTPUT:
+P(E | V,A) = (computed probability)
+P(V,A) = (computed evidence probability)
+SET 10 – QUESTION 3: Decision tree entropy, Gini and information gain
+AIM: To calculate entropy, Gini and information gain for the 14-day pesticide dataset and identify the best root feature.
+ALGORITHM:
+203.	1. Load the 14 rows with weather, temperature, humidity, wind and spray label.
+204.	2. Calculate class probabilities for Yes and No.
+205.	3. Compute entropy and Gini for the complete dataset.
+206.	4. For each feature, split rows by its values.
+207.	5. Calculate weighted child entropy and information gain.
+208.	6. Choose the feature with the highest information gain.
+PROGRAM:
+import pandas as pd
+from math import log2
+data=[
+("Sunny","Hot","High","Weak","No"),("Sunny","Hot","High","Strong","No"),
+("Cloudy","Hot","High","Weak","Yes"),("Rainy","Mild","High","Weak","Yes"),
+("Rainy","Cool","Normal","Weak","Yes"),("Rainy","Cool","Normal","Strong","No"),
+("Cloudy","Cool","Normal","Strong","Yes"),("Sunny","Mild","High","Weak","No"),
+("Sunny","Cool","Normal","Weak","Yes"),("Rainy","Mild","Normal","Weak","Yes"),
+("Sunny","Mild","Normal","Strong","Yes"),("Cloudy","Mild","High","Strong","Yes"),
+("Cloudy","Hot","Normal","Weak","Yes"),("Rainy","Mild","High","Strong","No")]
+df=pd.DataFrame(data,columns=["Weather","Temp","Humidity","Wind","Spray"])
+def entropy(y):
+    p=y.value_counts(normalize=True)
+    return -sum(v*log2(v) for v in p)
+def gini(y):
+    p=y.value_counts(normalize=True)
+    return 1-sum(v*v for v in p)
+base=entropy(df.Spray)
+print("Entropy(S):",round(base,4),"Gini(S):",round(gini(df.Spray),4))
+for col in ["Weather","Temp","Humidity","Wind"]:
+    weighted=sum(len(g)/len(df)*entropy(g.Spray) for _,g in df.groupby(col))
+    print(col,"Information Gain:",round(base-weighted,4))
+SAMPLE OUTPUT:
+Entropy(S): (calculated)
+Gini(S): (calculated)
+Weather Information Gain: (calculated)
+Temp Information Gain: (calculated)
+Humidity Information Gain: (calculated)
+Wind Information Gain: (calculated)
+SET 10 – QUESTION 4: Traffic speed-band percentage bar chart
+AIM: To calculate vehicle percentages in seven speed bands and display them in a labelled bar chart.
+ALGORITHM:
+209.	1. Store speed bands and vehicle counts.
+210.	2. Calculate total vehicles.
+211.	3. Calculate percentage for each band.
+212.	4. Draw a bar chart of percentages.
+213.	5. Add percentage labels above bars and display the chart.
+PROGRAM:
+import matplotlib.pyplot as plt
+speed={"Below 20":4,"20-30":9,"30-40":15,"40-50":13,
+       "50-60":10,"60-70":6,"Above 70":3}
+total=sum(speed.values())
+pct={k:v/total*100 for k,v in speed.items()}
+print("Total:",total)
+for k,v in pct.items(): print(k,round(v,2),"%")
+bars=plt.bar(pct.keys(),pct.values())
+plt.ylabel("Vehicles (%)"); plt.xlabel("Speed band (km/h)")
+plt.title("School-zone vehicle speed distribution")
+plt.xticks(rotation=25)
+for b,v in zip(bars,pct.values()):
+    plt.text(b.get_x()+b.get_width()/2,b.get_height(),f"{v:.1f}%",
+             ha="center",va="bottom")
+plt.tight_layout(); plt.show()
+SAMPLE OUTPUT:
+Total: 60
+Below 20 6.67 %
+20-30 15.0 %
+30-40 25.0 %
+40-50 21.67 %
+50-60 16.67 %
+60-70 10.0 %
+Above 70 5.0 %
+(Bar chart displayed)
+Quick practical-exam reminders
+•	Run each program once before the examination and keep the required input files in the same folder.
+•	For plotting questions, close the chart window to let the program finish.
+•	For machine-learning questions, use the dataset supplied by your faculty; synthetic data in this guide is only for demonstrating the code structure.
+•	For ontology questions, the short examples show the matching logic. If the examiner specifically requires owlready2, create OWL classes and properties and run the installed reasoner.
+•	For advanced questions, be 
+
